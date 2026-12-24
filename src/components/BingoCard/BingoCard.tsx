@@ -3,6 +3,7 @@ import './BingoCard.css';
 import seedrandom from 'seedrandom';
 import BingoCardNumber from './BingoCardNumber/BingoCardNumber';
 import Table from 'react-bootstrap/Table'
+import { load, save } from '../../storage';
 
 
 type BingoCardState = {
@@ -11,12 +12,15 @@ type BingoCardState = {
     serialNo: number
 };
 
+type SavedCard = Pick<BingoCardState, 'serialNo' | 'pickedNumbers'>
+
 //this is for checing the card as admin. 
 type BingoCardProps = {
     existingSeed: boolean
     existingSeedValue?: number
     drawnNumbers?: number[]
     clickable: boolean
+    storageKey?: string //where the card and its marks are saved
 }
 
 
@@ -37,9 +41,20 @@ class BingoCard extends Component<BingoCardProps, BingoCardState> {
         if(this.props.existingSeed) {
             this.state = this.serialState(this.props.existingSeedValue)
         } else {
-            this.state = this.serialState()
+            const saved = this.props.storageKey && load<SavedCard>(this.props.storageKey)
+            this.state = saved
+                ? {...this.serialState(saved.serialNo), pickedNumbers: saved.pickedNumbers}
+                : this.serialState()
         }
         // this.printBingoCard(this.state.cardNumbers);
+    }
+
+    componentDidMount = () => this.saveCard()
+    componentDidUpdate = () => this.saveCard()
+
+    saveCard = () => {
+        const {serialNo, pickedNumbers} = this.state
+        if(this.props.storageKey) save(this.props.storageKey, {serialNo, pickedNumbers})
     }
 
     markAllDrawnNumbers = (cardNumbers:number[][]) => {

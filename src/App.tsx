@@ -6,22 +6,36 @@ import BingoCard from './components/BingoCard/BingoCard';
 import BingoChecker from './components/BingoChecker/BingoChecker';
 import MyButton from './components/MyButton/MyButton';
 import ReactGA from 'react-ga';
+import { load, save } from './storage';
 
 ReactGA.initialize('UA-162373192-1');
 ReactGA.pageview('/bingo');
 
-type AppState = {view:number, drawnNumbers:number[]}
+type AppState = {view:number, drawnNumbers:number[], cardRound:number}
+
+const CARDS = ['bingoCard1', 'bingoCard2', 'bingoCard3']
 
 class App extends Component<any, AppState> {
     constructor(props:any) {
         super(props)
         this.state = {
-            view: 0,
-            drawnNumbers: []
+            //a reload stays on the same page, a new visit starts on the front page
+            view: Number(sessionStorage.getItem('bingoView')),
+            drawnNumbers: load<number[]>('bingoDrawnNumbers') || [],
+            cardRound: 0
         }
     }
 
+    componentDidUpdate = () => sessionStorage.setItem('bingoView', this.state.view + '')
+
+    newCards = () => {
+        if(!window.confirm("Get three new cards? Your current cards and marks will be gone.")) return;
+        CARDS.forEach(card => localStorage.removeItem(card))
+        this.setState(prev => ({cardRound: prev.cardRound + 1}))
+    }
+
     callbackNumbers = (numbersFromBoard: number[]) => {
+        save('bingoDrawnNumbers', numbersFromBoard)
         //to prevent infinity loop in component did update. Because this is called in the child component component did update
         // check this : https://reactjs.org/docs/react-component.html#componentdidupdate
         if(this.state.drawnNumbers !== numbersFromBoard) {
@@ -79,9 +93,8 @@ class App extends Component<any, AppState> {
                 case 2: {
                     return (
                         <div className="App">
-                            <BingoCard existingSeed={false} clickable={true}/>
-                            <BingoCard existingSeed={false} clickable={true}/>
-                            <BingoCard existingSeed={false} clickable={true}/>
+                            {CARDS.map(card => <BingoCard key={card + this.state.cardRound} storageKey={card} existingSeed={false} clickable={true}/>)}
+                            <MyButton handleClick={this.newCards} buttonText="New cards"/>
                             <MyButton handleClick={() => this.setState((prev, props) => {
                                 return {
                                     view: 0
