@@ -1,0 +1,103 @@
+.bingoBoard {
+    margin: 20px 20px 0px 20px;
+}
+
+.custom-table.table {
+    width: 50%;
+    margin-bottom: 1rem;
+    color: #212529;
+    margin: auto;
+}
+
+.custom-table.table td {
+    border: 1px solid #dee2e6;
+}
+
+/* Cage, last number, board and buttons always fit on one screen. The card checker is below it. */
+.bingoBoard {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 16px);
+    margin: -12px -12px 0;
+}
+
+@supports (height: 100svh) {
+    .bingoBoard { height: calc(100svh - 16px); }
+}
+
+.boardAndCage {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template: "cage board" minmax(0, 1fr) "last board" auto / minmax(0, 2fr) minmax(0, 3fr);
+    gap: 8px 16px;
+}
+
+.boardAndCage .bingoCage { grid-area: cage; }
+.boardAndCage .lastDrawn { grid-area: last; }
+.boardAndCage .boardNumbers { grid-area: board; min-height: 0; }
+
+.boardAndCage .custom-table.table {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    table-layout: fixed;
+    font-size: clamp(14px, 2.6vh, 32px);
+    line-height: 1.2;
+}
+
+.boardAndCage .custom-table.table td {
+    padding: 0;
+    vertical-align: middle;
+}
+
+.boardAndCage .picked::before {
+    width: auto;
+    height: 90%;
+    aspect-ratio: 1;
+}
+
+.bingoBoard .buttons .my-btn { margin: 6px; }
+
+.lastDrawn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 1.25rem;
+}
+
+.lastDrawnBall {
+    --size: clamp(64px, 16vh, 180px);
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--size);
+    height: var(--size);
+    border: calc(var(--size) * 0.17) solid;
+    border-radius: 100%;
+    background: white;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+    font-size: calc(var(--size) * 0.38);
+    font-weight: bold;
+    animation: lastDrawnPop 0.4s ease-out;
+}
+
+@keyframes lastDrawnPop {
+    from { transform: scale(0.2); }
+    70% { transform: scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lastDrawnBall { animation: none; }
+}
+
+@media (max-aspect-ratio: 1/1) {
+    .boardAndCage {
+        grid-template: "cage last" minmax(0, 2fr) "board board" minmax(0, 3fr) / minmax(0, 3fr) minmax(0, 2fr);
+    }
+    .lastDrawn { flex-direction: column; font-size: 1rem; }
+    .boardAndCage .picked::before { max-height: 40px; }
+    .bingoBoard .buttons .my-btn { margin: 6px 3px; padding: 6px 9px; font-size: 14px; }
+}
