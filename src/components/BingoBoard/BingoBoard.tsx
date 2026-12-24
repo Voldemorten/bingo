@@ -152,7 +152,13 @@ class BingoBoard extends Component<BingoBoardProps, BingoBoardState> {
             <div className="bingoBoard">
                 <div className="boardAndCage">
                     <BingoCage ref={this.cage} amountOfNumbers={this.amountOfNumbers} drawnNumbers={this.state.drawnNumbers} muted={this.state.muted}/>
-                    <div>
+                    <div className={'lastDrawn ' + (this.state.lastDrawnNumber === 0 ? 'invisible' : '')} aria-live="polite">
+                        Last drawn number:
+                        <span key={this.state.lastDrawnNumber} className="lastDrawnBall" style={{borderColor: ballColor(this.state.lastDrawnNumber || 1)}}>
+                            {this.state.lastDrawnNumber}
+                        </span>
+                    </div>
+                    <div className="boardNumbers">
                         <Table className="custom-table">
                             <tbody>
                                 {this.state.boardNumbers.map((row, ri) => {
@@ -180,19 +186,12 @@ class BingoBoard extends Component<BingoBoardProps, BingoBoardState> {
                     ></MyButton>
                     <MyButton
                         handleClick = {this.toggleSound}
-                        buttonText = {this.state.muted ? "Turn sound on" : "Turn sound off"}
+                        buttonText = {this.state.muted ? "Unmute" : "Mute"}
                     ></MyButton>
                     <MyButton
                         handleClick = {this.handleOpenResetModal}
                         buttonText = "Reset"
                     ></MyButton>
-                </div>
-
-                <div className={'lastDrawn ' + (this.state.lastDrawnNumber === 0 ? 'invisible' : '')} aria-live="polite">
-                    Last drawn number:
-                    <span key={this.state.lastDrawnNumber} className="lastDrawnBall" style={{borderColor: ballColor(this.state.lastDrawnNumber || 1)}}>
-                        {this.state.lastDrawnNumber}
-                    </span>
                 </div>
 
                 <Modal show={this.state.showResetModal} onHide={this.handleCloseResetModal}>

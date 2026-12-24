@@ -13,41 +13,74 @@
     border: 1px solid #dee2e6;
 }
 
-.boardAndCage {
+/* Cage, last number, board and buttons always fit on one screen. The card checker is below it. */
+.bingoBoard {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    height: calc(100vh - 16px);
+    margin: -12px -12px 0;
 }
 
-.boardAndCage > * {
-    flex: 1 1 320px;
-    min-width: 0;
-    max-width: 640px;
+@supports (height: 100svh) {
+    .bingoBoard { height: calc(100svh - 16px); }
 }
+
+.boardAndCage {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template: "cage board" minmax(0, 1fr) "last board" auto / minmax(0, 2fr) minmax(0, 3fr);
+    gap: 8px 16px;
+}
+
+.boardAndCage .bingoCage { grid-area: cage; }
+.boardAndCage .lastDrawn { grid-area: last; }
+.boardAndCage .boardNumbers { grid-area: board; min-height: 0; }
 
 .boardAndCage .custom-table.table {
     width: 100%;
+    height: 100%;
+    margin: 0;
+    table-layout: fixed;
+    font-size: clamp(14px, 2.6vh, 32px);
+    line-height: 1.2;
 }
 
+.boardAndCage .custom-table.table td {
+    padding: 0;
+    vertical-align: middle;
+}
+
+.boardAndCage .picked::before {
+    width: auto;
+    height: 90%;
+    aspect-ratio: 1;
+}
+
+.bingoBoard .buttons .my-btn { margin: 6px; }
+
 .lastDrawn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
     font-size: 1.25rem;
 }
 
 .lastDrawnBall {
-    display: inline-flex;
+    --size: clamp(64px, 16vh, 180px);
+    flex: none;
+    display: flex;
     align-items: center;
     justify-content: center;
-    width: 110px;
-    height: 110px;
-    margin-left: 12px;
-    border: 20px solid;
+    width: var(--size);
+    height: var(--size);
+    border: calc(var(--size) * 0.17) solid;
     border-radius: 100%;
     background: white;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
-    font-size: 40px;
+    font-size: calc(var(--size) * 0.38);
     font-weight: bold;
-    vertical-align: middle;
     animation: lastDrawnPop 0.4s ease-out;
 }
 
@@ -60,6 +93,11 @@
     .lastDrawnBall { animation: none; }
 }
 
-@media (max-width: 600px) {
-    .boardAndCage .custom-table.table td { padding: 0.75rem 0; }
+@media (max-aspect-ratio: 1/1) {
+    .boardAndCage {
+        grid-template: "cage last" minmax(0, 2fr) "board board" minmax(0, 3fr) / minmax(0, 3fr) minmax(0, 2fr);
+    }
+    .lastDrawn { flex-direction: column; font-size: 1rem; }
+    .boardAndCage .picked::before { max-height: 40px; }
+    .bingoBoard .buttons .my-btn { margin: 6px 3px; padding: 6px 9px; font-size: 14px; }
 }
