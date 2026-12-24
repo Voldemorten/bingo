@@ -3,7 +3,7 @@ import React, { Component } from 'react';
 import './BingoBoard.css';
 import MyButton from '../MyButton/MyButton';
 import BingoCage, { ballColor } from '../BingoCage/BingoCage';
-import { unlockSound } from '../BingoCage/sound';
+import { playBell, unlockSound } from '../BingoCage/sound';
 import BingoBoardNumber from './BingoBoardNumber/BingoBoardNumber'
 import Table from 'react-bootstrap/Table';
 import Button from 'react-bootstrap/Button';
@@ -25,7 +25,8 @@ type BingoBoardState = {
     boardNumbers: bNo[][],
     lastDrawnNumber: number,
     showResetModal: boolean,
-    muted: boolean
+    muted: boolean,
+    cageHidden: boolean
 };
 
 type BingoBoardProps = {
@@ -53,7 +54,8 @@ class BingoBoard extends Component<BingoBoardProps, BingoBoardState> {
           drawnNumbers: this.props.drawnNumbers,
           lastDrawnNumber: this.props.drawnNumbers[this.props.drawnNumbers.length - 1] || 0,
           showResetModal: false,
-          muted: localStorage.getItem('bingoMuted') === 'true'
+          muted: localStorage.getItem('bingoMuted') === 'true',
+          cageHidden: localStorage.getItem('bingoCageHidden') === 'true'
         }
 
         //state is preserved
@@ -69,6 +71,23 @@ class BingoBoard extends Component<BingoBoardProps, BingoBoardState> {
 
 
 
+    }
+
+    componentDidMount = () => {
+        window.addEventListener('keydown', this.handleSpace)
+        window.addEventListener('keyup', this.handleSpace)
+    }
+
+    componentWillUnmount = () => {
+        window.removeEventListener('keydown', this.handleSpace)
+        window.removeEventListener('keyup', this.handleSpace)
+    }
+
+    //space always draws, also when another button was clicked last. Enter still presses the focused button.
+    handleSpace = (e: KeyboardEvent) => {
+        if(e.key !== ' ' || (e.target as HTMLElement).tagName === 'INPUT' || document.querySelector('.modal')) return;
+        e.preventDefault()
+        if(e.type === 'keydown' && !e.repeat) this.drawNumber()
     }
 
     //to pass drawn numbers to parent
@@ -101,9 +120,7 @@ class BingoBoard extends Component<BingoBoardProps, BingoBoardState> {
             alert("All numbers drawn. Resetting...")
             this.resetState();
         } else {
-            //the number is shown when its ball has rolled out of the cage
-            this.drawing = true
-            this.cage.current!.draw(this.state.boardNumbers[r][c].number, () => {
+            const showNumber = () => {
                 this.drawing = false
                 this.setState((prev, props) => {
                     prev.boardNumbers[r][c].picked = true
@@ -114,7 +131,15 @@ class BingoBoard extends Component<BingoBoardProps, BingoBoardState> {
                         lastDrawnNumber: prev.boardNumbers[r][c].number
                     }
                 })
-            })
+            }
+            if(this.state.cageHidden) {
+                if(!this.state.muted) playBell()
+                showNumber()
+            } else {
+                //the number is shown when its ball has rolled out of the cage
+                this.drawing = true
+                this.cage.current!.draw(this.state.boardNumbers[r][c].number, showNumber)
+            }
         }
     }
 
@@ -132,9 +157,16 @@ class BingoBoard extends Component<BingoBoardProps, BingoBoardState> {
         this.setState({muted})
     }
 
+    toggleCage = () => {
+        if(this.drawing) return;
+        const cageHidden = !this.state.cageHidden
+        localStorage.setItem('bingoCageHidden', cageHidden + '')
+        this.setState({cageHidden})
+    }
+
     resetState = () => {
         this.setState((prev, props) => this.emptyState())
-        this.cage.current!.fill([])
+        if(this.cage.current) this.cage.current.fill([])
     }
 
     emptyState = () => {
@@ -150,8 +182,8 @@ class BingoBoard extends Component<BingoBoardProps, BingoBoardState> {
     render = () => {
         return (
             <div className="bingoBoard">
-                <div className="boardAndCage">
-                    <BingoCage ref={this.cage} amountOfNumbers={this.amountOfNumbers} drawnNumbers={this.state.drawnNumbers} muted={this.state.muted}/>
+                <div className={"boardAndCage " + (this.state.cageHidden ? "noCage" : "")}>
+                    {!this.state.cageHidden && <BingoCage ref={this.cage} amountOfNumbers={this.amountOfNumbers} drawnNumbers={this.state.drawnNumbers} muted={this.state.muted}/>}
                     <div className={'lastDrawn ' + (this.state.lastDrawnNumber === 0 ? 'invisible' : '')} aria-live="polite">
                         Last drawn number:
                         <span key={this.state.lastDrawnNumber} className="lastDrawnBall" style={{borderColor: ballColor(this.state.lastDrawnNumber || 1)}}>
@@ -180,9 +212,13 @@ class BingoBoard extends Component<BingoBoardProps, BingoBoardState> {
                         handleClick ={this.drawNumber}
                         buttonText = "Draw number"
                     ></MyButton>
-                    <MyButton
+                    {!this.state.cageHidden && <MyButton
                         handleClick = {this.shake}
                         buttonText = "Shake the bag!"
+                    ></MyButton>}
+                    <MyButton
+                        handleClick = {this.toggleCage}
+                        buttonText = {this.state.cageHidden ? "Show cage" : "Hide cage"}
                     ></MyButton>
                     <MyButton
                         handleClick = {this.toggleSound}
